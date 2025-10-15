@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>파이리 물피하기 게임🔥</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background-color: #e7a666d3;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: 'Comic Sans MS', sans-serif;
+    }
+    #gameArea {
+      width: 400px;
+      height: 600px;
+      background-image: url('https://i.pinimg.com/736x/8d/8f/0e/8d8f0e6012c8a0975853341b101b8bb8.jpg');
+      background-size: cover;
+      background-position: center;
+      border-radius: 20px;
+      border: 4px solid #c49530;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+      transition: background-image 1s ease-in-out;
+    }
+    #player {
+      width: 50px;
+      height: 50px;
+      background-image: url('https://i.pinimg.com/1200x/72/a9/62/72a9621f7b704064de1e06dce1503321.jpg');
+      background-size: cover;
+      background-position: center;
+      position: absolute;
+      bottom: 20px;
+      left: 175px;
+      border-radius: 40%;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      transition: 0.1s;
+    }
+    .enemy {
+      width: 50px;
+      height: 50px;
+      background-image: url('https://i.pinimg.com/1200x/16/bd/fc/16bdfcf541240efd0d2d72742b579757.jpg');
+      background-size: cover;
+      background-position: center;
+      position: absolute;
+      top: 0;
+      border-radius: 50%;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 18px;
+      font-weight: bold;
+      color: white;
+      text-shadow: 1px 1px 3px #000;
+    }
+    #startBtn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #ffcc66;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    .particle {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background-color: rgba(255, 200, 0, 0.8);
+      border-radius: 50%;
+      pointer-events: none;
+      animation: fly 1s linear forwards;
+    }
+    @keyframes fly {
+      to {
+        transform: translateY(-100px) scale(0.5);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="gameArea">
+    <div id="player"></div>
+    <div id="score">점수: 0</div>
+    <button id="startBtn">게임 시작</button>
+  </div>
+
+  <script>
+    const gameArea = document.getElementById('gameArea');
+    const player = document.getElementById('player');
+    const scoreDisplay = document.getElementById('score');
+    const startBtn = document.getElementById('startBtn');
+
+    let playerX = 175;
+    let score = 0;
+    let gameOver = false;
+    let speed = 5;
+    let bestScore = localStorage.getItem('bestScore') || 0;
+
+    // 여러 배경 (누나가 추가한 거 그대로 사용!)
+    const backgrounds = [
+      'https://i.pinimg.com/736x/8d/8f/0e/8d8f0e6012c8a0975853341b101b8bb8.jpg',
+      'https://i.pinimg.com/1200x/85/df/5b/85df5bb96829a9861bd0e7d0b87d3f32.jpg',
+      'https://i.pinimg.com/1200x/51/54/e8/5154e8d4c43c98f3ef4979ab49a13375.jpg',
+      'https://i.pinimg.com/1200x/bd/d0/23/bdd023083751274a13bac19b6fb00f94.jpg',
+      'https://i.pinimg.com/736x/f8/61/80/f86180aa94609d70d9da4a0616ba2e02.jpg',
+      'https://i.pinimg.com/736x/97/9e/af/979eaf0079cf63c5f62d80fcff21d278.jpg',
+      'https://i.pinimg.com/1200x/34/a3/e8/34a3e80e45a1de68dfe3cc2a013a6c3c.jpg'
+    ];
+
+    scoreDisplay.textContent = `점수: 0 | 최고점수: ${bestScore}`;
+
+    // ⭐ 점수에 따라 배경 자동 전환 함수
+    function updateBackground() {
+      // 예: 0~9점=0, 10~19점=1, 20~29점=2 ...
+      const index = Math.min(Math.floor(score / 10), backgrounds.length - 1);
+      gameArea.style.backgroundImage = `url(${backgrounds[index]})`;
+    }
+
+    // 키보드 이동
+    document.addEventListener('keydown', (e) => {
+      if (gameOver) return;
+      if (e.key === 'ArrowLeft' && playerX > 0) playerX -= 20;
+      if (e.key === 'ArrowRight' && playerX < 350) playerX += 20;
+      player.style.left = playerX + 'px';
+      createParticle(playerX + 25, 560);
+    });
+
+    // 마우스로 이동
+    gameArea.addEventListener('mousemove', (e) => {
+      if (gameOver) return;
+      const rect = gameArea.getBoundingClientRect();
+      let mouseX = e.clientX - rect.left - 25;
+      if (mouseX < 0) mouseX = 0;
+      if (mouseX > 350) mouseX = 350;
+      playerX = mouseX;
+      player.style.left = playerX + 'px';
+      createParticle(playerX + 25, 560);
+    });
+
+    // 불꽃 파티클
+    function createParticle(x, y) {
+      const p = document.createElement('div');
+      p.classList.add('particle');
+      p.style.left = x + 'px';
+      p.style.top = y + 'px';
+      p.style.backgroundColor = `hsl(${Math.random()*50},100%,60%)`;
+      gameArea.appendChild(p);
+      setTimeout(() => p.remove(), 1000);
+    }
+
+    // 장애물 생성
+    function createEnemy() {
+      const enemy = document.createElement('div');
+      enemy.classList.add('enemy');
+      enemy.style.left = Math.floor(Math.random() * 350) + 'px';
+      gameArea.appendChild(enemy);
+      moveEnemy(enemy);
+    }
+
+    // 장애물 이동
+    function moveEnemy(enemy) {
+      let enemyY = 0;
+      const fall = setInterval(() => {
+        if (gameOver) {
+          clearInterval(fall);
+          enemy.remove();
+          return;
+        }
+
+        enemyY += speed;
+        enemy.style.top = enemyY + 'px';
+
+        // 충돌
+        if (
+          enemyY + 50 >= 550 &&
+          parseInt(enemy.style.left) < playerX + 50 &&
+          parseInt(enemy.style.left) + 50 > playerX
+        ) {
+          gameOver = true;
+          clearInterval(fall);
+          if (score > bestScore) {
+            bestScore = score;
+            localStorage.setItem('bestScore', bestScore);
+          }
+          alert(`💥 게임 오버 💥\n점수: ${score}\n최고점수: ${bestScore}`);
+          window.location.reload();
+        }
+
+        // 통과 시 점수 증가
+        if (enemyY > 600) {
+          clearInterval(fall);
+          enemy.remove();
+          score++;
+          scoreDisplay.textContent = `점수: ${score} | 최고점수: ${bestScore}`;
+          if (score % 5 === 0) speed += 1;
+
+          updateBackground(); // ⭐ 점수 변화 시 배경 변경
+        }
+      }, 20);
+    }
+
+    // 랜덤 장애물 생성
+    function spawnEnemies() {
+      if (gameOver) return;
+      createEnemy();
+      const randomTime = Math.floor(Math.random() * 1000) + 400;
+      setTimeout(spawnEnemies, randomTime);
+    }
+
+    // 게임 시작
+    startBtn.addEventListener('click', () => {
+      startBtn.style.display = 'none';
+      score = 0;
+      gameOver = false;
+      playerX = 175;
+      speed = 5;
+      updateBackground(); // ⭐ 시작 시 기본 배경 설정
+      scoreDisplay.textContent = `점수: 0 | 최고점수: ${bestScore}`;
+      spawnEnemies();
+    });
+  </script>
+</body>
+</html>
+
